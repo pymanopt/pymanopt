@@ -241,11 +241,12 @@ class Elliptope(Manifold, RetrAsExpMixin):
         )
 
     def projection(self, point, vector):
+        bk = self.backend
         eta = self._project_rows(point, vector)
-        YtY = point.T @ point
-        AS = point.T @ eta - vector.T @ point
-        Omega = self.backend.linalg_solve_continuous_lyapunov(YtY, -AS)
-        return eta - point @ (Omega - Omega.T) / 2
+        YtY = bk.transpose(point) @ point
+        AS = bk.transpose(point) @ eta - bk.transpose(eta) @ point
+        Omega = bk.linalg_solve_continuous_lyapunov(YtY, AS)
+        return eta - point @ (Omega - bk.transpose(Omega)) / 2
 
     to_tangent_space = projection
 
