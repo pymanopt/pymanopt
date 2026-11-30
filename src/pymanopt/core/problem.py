@@ -293,7 +293,7 @@ class Problem:
     def _wrap_riemannian_operator(self, operator):
         @functools.wraps(operator)
         def wrapper(*args, **kwargs):
-            return self.manifold._as_tangent_vector(operator(*args, **kwargs))
+            return self.manifold.as_tangent_vector(operator(*args, **kwargs))
 
         return wrapper
 

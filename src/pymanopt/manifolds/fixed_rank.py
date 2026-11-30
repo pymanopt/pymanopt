@@ -241,7 +241,7 @@ class FixedRankEmbedded(RiemannianSubmanifold):
         vt = bk.transpose(self._stiefel_n.random_point())
         return _FixedRankPoint(u, s, vt)
 
-    def _as_tangent_vector(self, vector):
+    def as_tangent_vector(self, vector):
         return _FixedRankTangentVector(*vector)
 
     def to_tangent_space(self, point, vector):

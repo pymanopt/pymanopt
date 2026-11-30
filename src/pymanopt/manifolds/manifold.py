@@ -407,8 +407,21 @@ class Manifold(metaclass=abc.ABCMeta):
             The tangent vector at ``point`` closest to ``vector``.
         """
 
-    def _as_tangent_vector(self, vector):
-        """Pack a user-supplied tangent vector in its manifold representation."""
+    def as_tangent_vector(self, vector):
+        """Represent a tangent vector in the format used by this manifold.
+
+        The default implementation returns ``vector`` unchanged. Override
+        this method if tangent vectors need a custom container. The input
+        must already belong to the tangent space.
+
+        Args:
+            vector: A tangent vector returned by an explicit Riemannian
+                gradient or Hessian, in the layout given by ``point_layout``.
+                For a product manifold, it has one component for each factor.
+
+        Returns:
+            The same tangent vector in the manifold's representation.
+        """
         return vector
 
     def embedding(self, point, tangent_vector):

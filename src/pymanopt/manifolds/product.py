@@ -158,9 +158,9 @@ class Product(Manifold):
             "euclidean_to_riemannian_hessian", reduction=_ProductTangentVector
         )(point, euclidean_gradient, euclidean_hessian, tangent_vector)
 
-    def _as_tangent_vector(self, vector):
+    def as_tangent_vector(self, vector):
         return _ProductTangentVector(
-            manifold._as_tangent_vector(component)
+            manifold.as_tangent_vector(component)
             for manifold, component in zip(self.manifolds, vector)
         )
 
