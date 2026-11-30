@@ -407,6 +407,10 @@ class Manifold(metaclass=abc.ABCMeta):
             The tangent vector at ``point`` closest to ``vector``.
         """
 
+    def _as_tangent_vector(self, vector):
+        """Pack a user-supplied tangent vector in its manifold representation."""
+        return vector
+
     def embedding(self, point, tangent_vector):
         """Convert tangent vector to ambient space representation.
 

@@ -76,3 +76,37 @@ class TestProblemBackendInterface:
             (hu, hs, hvt, hx), self.hessian(u, s, vt, x, a, b, c, d)
         ):
             self.backend.assert_allclose(ha, hb)
+
+    @pytest.mark.parametrize("operator", ["gradient", "hessian"])
+    def test_explicit_riemannian_derivative(self, operator):
+        # Half the squared Frobenius norm has gradient (X, x) and identity
+        # Hessian. The fixed-rank factor represents X by (0, diag(s), 0).
+        def cost(u, s, vt, x):
+            return (s @ s + x @ x) / 2
+
+        def gradient(u, s, vt, x):
+            return anp.zeros_like(u), anp.diag(s), anp.zeros_like(vt.T), x
+
+        def hessian(u, s, vt, x, up, middle, vp, dx):
+            return up, middle, vp, dx
+
+        problem = pymanopt.Problem(
+            self.manifold,
+            cost,
+            riemannian_gradient=gradient,
+            riemannian_hessian=hessian,
+        )
+        point = self.manifold.random_point()
+        if operator == "gradient":
+            (u, s, vt), x = point
+            expected = gradient(u, s, vt, x)
+            value = problem.riemannian_gradient(point)
+        else:
+            direction = self.manifold.random_tangent_vector(point)
+            (up, middle, vp), dx = direction
+            expected = (up, middle, vp, dx)
+            value = problem.riemannian_hessian(point, direction)
+
+        (up, middle, vp), dx = -value
+        for actual, wanted in zip((up, middle, vp, dx), expected):
+            self.backend.assert_allclose(actual, -wanted)
