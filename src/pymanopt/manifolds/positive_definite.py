@@ -230,10 +230,9 @@ class SpecialHermitianPositiveDefinite(_PositiveDefiniteBase):
         vector = super().projection(point, vector)
 
         # Project on tangent space of SHPD at x.
-        shape = (self.k, 1, 1) if self.k > 1 else (1, 1)
-        t = bk.reshape(
-            bk.real(bk.trace(bk.linalg_solve(point, vector))), shape
-        )
+        t = bk.real(bk.trace(bk.linalg_solve(point, vector)))
+        if self.k > 1:
+            t = bk.reshape(t, (self.k, 1, 1))
         return vector - (1 / self.n) * t * point
 
     def euclidean_to_riemannian_gradient(self, point, euclidean_gradient):

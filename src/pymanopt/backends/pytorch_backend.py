@@ -525,7 +525,8 @@ class PytorchBackend(Backend):
         return torch.tile(array, [reps] if isinstance(reps, int) else reps)
 
     def trace(self, array: torch.Tensor) -> Union[Number, torch.Tensor]:
-        return torch.einsum("...ii->...", array)
+        trace = torch.einsum("...ii->...", array)
+        return trace.item() if array.ndim == 2 else trace
 
     def transpose(self, array: torch.Tensor) -> torch.Tensor:
         return torch.transpose(array, -2, -1)

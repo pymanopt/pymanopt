@@ -192,9 +192,10 @@ def test_matrix_rank(real_backend: Backend):
 def test_trace(shape, any_backend: Backend):
     bk = any_backend
     x = np.arange(np.prod(shape), dtype=float).reshape(shape)
-    bk.assert_allclose(
-        bk.trace(bk.array(x)), bk.array(np.trace(x, axis1=-2, axis2=-1))
-    )
+    trace = bk.trace(bk.array(x))
+    bk.assert_allclose(trace, bk.array(np.trace(x, axis1=-2, axis2=-1)))
+    if len(shape) == 2:
+        assert type(trace) is (float if bk.is_dtype_real else complex)
 
 
 @pytest.mark.parametrize("method", ["random_normal", "random_uniform"])

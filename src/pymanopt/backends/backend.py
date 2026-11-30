@@ -397,6 +397,14 @@ class Backend(ABC):
     ) -> array_t:
         """Matrix logarithm over the last two axes, preserving leading axes.
 
+        A real matrix with a negative eigenvalue has no real principal
+        logarithm, and backends then differ: NumPy and Autograd return the
+        complex principal logarithm, while JAX, PyTorch and TensorFlow return
+        its real part in the backend's dtype, which is generally not a
+        logarithm of the matrix.
+        Without ``positive_definite``, NumPy and Autograd also return double
+        precision results on single-precision backends.
+
         Args:
             array: Square matrices.
             positive_definite: Assume symmetric or Hermitian positive definite
@@ -652,7 +660,11 @@ class Backend(ABC):
 
     @not_implemented
     def trace(self, array: array_t) -> array_t:
-        """Sum the diagonal on the last two axes, preserving leading axes."""
+        """Sum the diagonal on the last two axes, preserving leading axes.
+
+        A single matrix gives a Python ``float``, or ``complex`` for complex
+        input.
+        """
 
     @not_implemented
     def transpose(self, array: array_t) -> array_t:
