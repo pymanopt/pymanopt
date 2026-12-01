@@ -99,9 +99,10 @@ class ComplexCircle(RiemannianSubmanifold):
         )
 
     def random_tangent_vector(self, point):
-        tangent_vector = (
-            self.backend.random_normal(size=self._dimension) * 1j * point
-        )
+        # Tangent vectors at z are i * t * z with t real.
+        bk = self.backend
+        t = bk.array(bk.to_real_backend().random_normal(size=self._dimension))
+        tangent_vector = t * 1j * point
         return tangent_vector / self.norm(point, tangent_vector)
 
     def transport(self, point_a, point_b, tangent_vector_a):
