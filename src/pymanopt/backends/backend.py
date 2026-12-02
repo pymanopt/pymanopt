@@ -208,8 +208,8 @@ class Backend(ABC):
         self,
         array_a: array_t,
         array_b: array_t,
-        rtol: float,
-        atol: float,
+        rtol: float = 1e-5,
+        atol: float = 1e-8,
     ) -> bool:
         """Test closeness with rtol and atol, like :func:`numpy.allclose`."""
 
@@ -396,6 +396,14 @@ class Backend(ABC):
         positive_definite: bool = False,
     ) -> array_t:
         """Matrix logarithm over the last two axes, preserving leading axes.
+
+        A real matrix with a negative eigenvalue has no real principal
+        logarithm, and backends then differ: NumPy and Autograd return the
+        complex principal logarithm, while JAX, PyTorch and TensorFlow return
+        its real part in the backend's dtype, which is generally not a
+        logarithm of the matrix.
+        Without ``positive_definite``, NumPy and Autograd also return double
+        precision results on single-precision backends.
 
         Args:
             array: Square matrices.
@@ -652,7 +660,11 @@ class Backend(ABC):
 
     @not_implemented
     def trace(self, array: array_t) -> array_t:
-        """Sum the diagonal on the last two axes, preserving leading axes."""
+        """Sum the diagonal on the last two axes, preserving leading axes.
+
+        A single matrix gives a Python ``float``, or ``complex`` for complex
+        input.
+        """
 
     @not_implemented
     def transpose(self, array: array_t) -> array_t:
@@ -675,8 +687,8 @@ class Backend(ABC):
     def where(
         self,
         condition: array_t,
-        x: Optional[array_t],
-        y: Optional[array_t],
+        x: Optional[array_t] = None,
+        y: Optional[array_t] = None,
     ) -> Union[array_t, tuple[array_t, ...]]:
         """Select elements or find true indices, like :func:`numpy.where`.
 

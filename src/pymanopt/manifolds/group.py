@@ -145,6 +145,16 @@ class SpecialOrthogonalGroup(_UnitaryBase):
     skew-symmetric factor.
     The method :meth:`embedding` can be used to transform a tangent vector from
     its Lie algebra representation to the embedding space representation.
+
+    The methods :meth:`log`, :meth:`dist` and :meth:`pair_mean` take the
+    matrix logarithm of :math:`\transp{\vmQ_a}\vmQ_b`, which has no real
+    principal logarithm when that rotation has an eigenvalue :math:`-1`, for
+    example a rotation by :math:`\pi` in some plane.
+    For such points, the NumPy and Autograd backends return a complex
+    logarithm, while the JAX, PyTorch and TensorFlow backends return its real
+    part, which is generally wrong: the distance between :math:`\Id_2` and
+    :math:`-\Id_2` comes out as 0 instead of :math:`\pi\sqrt{2}`.
+    See :meth:`pymanopt.backends.backend.Backend.linalg_logm`.
     """
 
     def __init__(
