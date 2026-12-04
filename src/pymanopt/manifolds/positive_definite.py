@@ -25,9 +25,19 @@ class _PositiveDefiniteBase(RiemannianSubmanifold):
         return self.dim**0.5
 
     def dist(self, point_a, point_b):
+        # Whiten with the Cholesky factor of point_a so that the matrix
+        # logarithm is taken of a Hermitian positive definite matrix. Unlike
+        # P^-1 Q, which is only similar to it, its Frobenius norm is the
+        # affine-invariant distance.
         bk = self.backend
+        c_inv = bk.linalg_inv(bk.linalg_cholesky(point_a))
         return bk.real(
-            bk.linalg_norm(bk.linalg_logm(bk.linalg_solve(point_a, point_b)))
+            bk.linalg_norm(
+                bk.linalg_logm(
+                    c_inv @ point_b @ bk.conjugate_transpose(c_inv),
+                    positive_definite=True,
+                )
+            )
         )
 
     def inner_product(self, point, tangent_vector_a, tangent_vector_b):
@@ -38,8 +48,9 @@ class _PositiveDefiniteBase(RiemannianSubmanifold):
             if tangent_vector_a is tangent_vector_b
             else bk.linalg_solve(point, tangent_vector_b)
         )
+        # Affine-invariant metric tr(P^-1 A P^-1 B), summed over the k points.
         return bk.real(
-            bk.tensordot(bk.conjugate(p_inv_tv_a), p_inv_tv_b, bk.ndim(point))
+            bk.tensordot(p_inv_tv_a, bk.transpose(p_inv_tv_b), bk.ndim(point))
         )
 
     def projection(self, point, vector):
