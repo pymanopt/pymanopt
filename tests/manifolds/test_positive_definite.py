@@ -103,9 +103,13 @@ class TestSymmetricPositiveDefiniteManifold:
         x = manifold.random_point()
         a, b = bk.herm(bk.random_normal(size=(2,) + self.point_shape))
         # Trace-free whitened tangents also belong to the special HPD manifold.
-        shape = (self.k, 1, 1) if self.k > 1 else (1, 1)
-        a = a - bk.reshape(bk.trace(a) / self.n, shape) * bk.eye(self.n)
-        b = b - bk.reshape(bk.trace(b) / self.n, shape) * bk.eye(self.n)
+        trace_a = bk.trace(a) / self.n
+        trace_b = bk.trace(b) / self.n
+        if self.k > 1:
+            trace_a = bk.reshape(trace_a, (self.k, 1, 1))
+            trace_b = bk.reshape(trace_b, (self.k, 1, 1))
+        a = a - trace_a * bk.eye(self.n)
+        b = b - trace_b * bk.eye(self.n)
         cholesky_factor = bk.linalg_cholesky(x)
         cholesky_factor_h = bk.conjugate_transpose(cholesky_factor)
         bk.assert_allclose(
