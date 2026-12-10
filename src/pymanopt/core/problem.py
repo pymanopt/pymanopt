@@ -109,16 +109,16 @@ class Problem:
             riemannian_gradient = self._validate_function_backend(
                 riemannian_gradient, "riemannian_gradient", manifold
             )
-            riemannian_gradient = self._wrap_gradient_operator(
-                riemannian_gradient
+            riemannian_gradient = self._wrap_riemannian_operator(
+                self._wrap_gradient_operator(riemannian_gradient)
             )
         self._riemannian_gradient = riemannian_gradient
         if riemannian_hessian is not None:
             riemannian_hessian = self._validate_function_backend(
                 riemannian_hessian, "riemannian_hessian", manifold
             )
-            riemannian_hessian = self._wrap_hessian_operator(
-                riemannian_hessian
+            riemannian_hessian = self._wrap_riemannian_operator(
+                self._wrap_hessian_operator(riemannian_hessian)
             )
         self._riemannian_hessian = riemannian_hessian
 
@@ -289,6 +289,13 @@ class Problem:
         else:
             hvp = wrapper
         return hvp
+
+    def _wrap_riemannian_operator(self, operator):
+        @functools.wraps(operator)
+        def wrapper(*args, **kwargs):
+            return self.manifold.as_tangent_vector(operator(*args, **kwargs))
+
+        return wrapper
 
     @property
     def cost(self):
