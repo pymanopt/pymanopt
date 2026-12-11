@@ -241,10 +241,13 @@ class Elliptope(Manifold, RetrAsExpMixin):
         )
 
     def projection(self, point, vector):
+        # Project onto the tangent space of the row-norm constraints, then
+        # remove the vertical component Y @ Omega (Omega skew-symmetric) by
+        # solving YtY @ Omega + Omega @ YtY = Y^T eta - eta^T Y.
         eta = self._project_rows(point, vector)
         YtY = point.T @ point
-        AS = point.T @ eta - vector.T @ point
-        Omega = self.backend.linalg_solve_continuous_lyapunov(YtY, -AS)
+        AS = point.T @ eta - eta.T @ point
+        Omega = self.backend.linalg_solve_continuous_lyapunov(YtY, AS)
         return eta - point @ (Omega - Omega.T) / 2
 
     to_tangent_space = projection
