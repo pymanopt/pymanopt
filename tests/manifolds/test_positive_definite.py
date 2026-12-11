@@ -64,7 +64,8 @@ class TestSymmetricPositiveDefiniteManifold:
         bk.assert_allclose(
             manifold.dist(x, y),
             manifold.norm(x, manifold.log(x, y)),
-            atol=1e-2,
+            rtol=1e-4,
+            atol=1e-4,
         )
 
         # Test invariance under inversion
@@ -74,20 +75,19 @@ class TestSymmetricPositiveDefiniteManifold:
         )
 
         # Test congruence-invariance (see equation (6.5) in [Bha2007]).
-        a = bk.random_normal(size=(self.n, self.n))  # must be invertible
+        # Shift by n * I so that a is well conditioned and the congruent
+        # points stay accurate in single precision.
+        a = bk.random_normal(size=(self.n, self.n)) + self.n * bk.eye(self.n)
         assert bk.linalg_det(a) != 0.0
-        # axa = a @ x @ bk.conjugate_transpose(a)
-        # aya = a @ y @ bk.conjugate_transpose(a)
-
-        # bk.assert_allclose(
-        #     manifold.dist(x, y),
-        #     manifold.dist(
-        #         bk.conjugate_transpose(a) @ x @ a,
-        #         bk.conjugate_transpose(a) @ y @ a,
-        #     ),
-        #     rtol=1e-4,
-        #     atol=1e-4,
-        # )
+        bk.assert_allclose(
+            manifold.dist(x, y),
+            manifold.dist(
+                bk.conjugate_transpose(a) @ x @ a,
+                bk.conjugate_transpose(a) @ y @ a,
+            ),
+            rtol=1e-4,
+            atol=1e-4,
+        )
 
         # Test proportionality (see equation (6.12) in [Bha2007]).
         alpha = bk.to_real_backend().random_uniform()
@@ -107,6 +107,33 @@ class TestSymmetricPositiveDefiniteManifold:
             bk.tensordot(bk.conjugate(a), b, axes=bk.ndim(a)),
             manifold.inner_product(x, x @ a, x @ b),
             rtol=1e-5,
+        )
+
+    def test_inner_product_is_affine_invariant(self):
+        bk = self.backend
+        manifold = self.manifold
+        x = manifold.random_point()
+        u = manifold.random_tangent_vector(x)
+        v = manifold.random_tangent_vector(x)
+        # <U, V>_X = tr(X^-1 U X^-1 V)
+        x_inv_u = bk.linalg_solve(x, u)
+        x_inv_v = bk.linalg_solve(x, v)
+        bk.assert_allclose(
+            manifold.inner_product(x, u, v),
+            bk.real(bk.sum(bk.trace(x_inv_u @ x_inv_v))),
+            rtol=1e-4,
+            atol=1e-4,
+        )
+        # Shift by n * I so that a is well conditioned and the congruent
+        # points stay accurate in single precision.
+        a = bk.random_normal(size=(self.n, self.n)) + self.n * bk.eye(self.n)
+        assert bk.linalg_det(a) != 0.0
+        a_h = bk.conjugate_transpose(a)
+        bk.assert_allclose(
+            manifold.inner_product(x, u, v),
+            manifold.inner_product(a_h @ x @ a, a_h @ u @ a, a_h @ v @ a),
+            rtol=1e-4,
+            atol=1e-4,
         )
 
     def test_projection(self):
