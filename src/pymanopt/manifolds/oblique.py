@@ -38,10 +38,9 @@ class Oblique(RiemannianSubmanifold):
         return self.backend.linalg_norm(tangent_vector)
 
     def dist(self, point_a, point_b):
-        XY = self.backend.sum(point_a * point_b, 0)
-        # XY[XY > 1] = 1
-        XY = self.backend.where(XY > 1, 1, XY)
-        return self.backend.linalg_norm(self.backend.arccos(XY))
+        return self.backend.linalg_norm(
+            self.backend.arccos(self._column_cosines(point_a, point_b))
+        )
 
     def projection(self, point, vector):
         return (
@@ -80,7 +79,7 @@ class Oblique(RiemannianSubmanifold):
 
     def log(self, point_a, point_b):
         vector = self.projection(point_a, point_b - point_a)
-        distances = self.backend.arccos(self.backend.sum(point_a * point_b, 0))
+        distances = self.backend.arccos(self._column_cosines(point_a, point_b))
         norms = self.backend.real(
             self.backend.sqrt(self.backend.sum(vector**2, 0))
         )
@@ -108,6 +107,13 @@ class Oblique(RiemannianSubmanifold):
 
     def zero_vector(self, point):
         return self.backend.zeros((self.m, self.n))
+
+    def _column_cosines(self, point_a, point_b):
+        # Rounding errors may push the inner products of unit-norm columns
+        # slightly outside of [-1, 1], where arccos is not defined.
+        cosines = self.backend.sum(point_a * point_b, 0)
+        cosines = self.backend.where(cosines > 1.0, 1.0, cosines)
+        return self.backend.where(cosines < -1.0, -1.0, cosines)
 
     def _normalize_columns(self, array):
         return (
