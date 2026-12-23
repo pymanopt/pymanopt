@@ -53,6 +53,21 @@ class TestObliqueManifold:
             s.norm(x, u - v), 0.0, rtol=1e-5, atol=1e-2
         )
 
+    def test_dist_identical_and_antipodal_points(self):
+        # Rounding can push the column inner products slightly outside of
+        # [-1, 1], which must not result in NaN distances.
+        s = self.manifold
+        x = s.random_point()
+        self.backend.assert_allclose(s.dist(x, x), 0.0, atol=1e-2)
+        self.backend.assert_allclose(
+            s.dist(x, -x), self.backend.pi * self.n**0.5, rtol=1e-3
+        )
+
+    def test_log_identical_points(self):
+        s = self.manifold
+        x = s.random_point()
+        self.backend.assert_allclose(s.log(x, x), s.zero_vector(x), atol=1e-6)
+
     def test_pair_mean(self):
         s = self.manifold
         X = s.random_point()
